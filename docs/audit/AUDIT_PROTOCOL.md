@@ -24,3 +24,7 @@ Statuses are **Open**, **In Progress**, **Ready for Verification**, **Verified**
 Each change links to a GitHub issue, uses a dedicated branch, passes relevant local tests and required CI, and opens a PR that states financial impact, security impact, test results, limitations, and the exact independent audit request. Keep the PR open until required checks and independent review are complete. Do not bypass branch protection or merge an unaudited critical/high finding.
 
 Tests use synthetic data only. Never include bank files, account identifiers, passwords, private keys, or live transaction data in issues, commits, logs, or test fixtures.
+
+## Monitoring
+
+See [`MONITORING_STATUS.md`](MONITORING_STATUS.md) for the current monitoring capability and the requirements for adding an authenticated worker. A GitHub Actions test runner is not itself a Codex engineering worker.
