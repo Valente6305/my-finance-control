@@ -58,6 +58,13 @@ function run(){
  assert.equal(f.validateSnapshot(incoming).valid,true);
  const bad=JSON.parse(JSON.stringify(incoming));bad.banks.cgd.accounts[0].transactions[0].amount="invalid";
  assert.equal(f.validateSnapshot(bad).valid,false);
+ const leapDay=JSON.parse(JSON.stringify(incoming));leapDay.banks.cgd.accounts[0].transactions[0].date="2028-02-29";
+ assert.equal(f.validateSnapshot(leapDay).valid,true);
+ for(const date of ["2026-02-29","2026-02-31","2026-04-31"]){
+  const impossible=JSON.parse(JSON.stringify(incoming));
+  impossible.banks.cgd.accounts[0].transactions[0].date=date;
+  assert.equal(f.validateSnapshot(impossible).valid,false,"impossible calendar date accepted: "+date);
+ }
  const invalidDate=JSON.parse(JSON.stringify(incoming));invalidDate.generated_at="not-a-date";
  assert.equal(f.validateSnapshot(invalidDate).valid,false);
  // Account diff identifies added/missing accounts and variations without treating

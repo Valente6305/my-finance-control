@@ -2,6 +2,8 @@
 
 Data: 2026-11-24 | Âmbito: `finance-core.js`, `index.html`, `bank-accounts.html`, `financial-intelligence.html`, testes e workflow.
 
+O estado atual dos findings numerados está em [`audit/AUDIT_STATUS.md`](audit/AUDIT_STATUS.md). A arquitetura e os limites de confiança estão em [`architecture.md`](architecture.md), o protocolo de revisão independente em [`audit/AUDIT_PROTOCOL.md`](audit/AUDIT_PROTOCOL.md), e a validação desta iteração em [`audit/VALIDATION_REPORT.md`](audit/VALIDATION_REPORT.md).
+
 ## Diagnóstico fundamentado no código
 
 | Código/área | Evidência observada | Risco | Resolução |
@@ -67,3 +69,10 @@ Data: 2026-11-24 | Âmbito: `finance-core.js`, `index.html`, `bank-accounts.html
 3. Testar backup encriptado, restauro em ambiente separado e atualização entre PWA e Safari.
 4. Reunir 3–6 meses de dados para avaliar previsões e incerteza de tesouraria.
 5. Só depois desenvolver a versão 8, sem retirar a versão 7 antes de testes comparativos.
+
+## Atualização de auditoria — 2026-12-08
+
+- Finding `AUD-MFC-2026-001` (P2) registado no GitHub issue #3: `Date.parse` normalizava datas impossíveis, permitindo que movimentos malformados fossem aceites e agrupados no mês errado.
+- A branch `fix/MFC-3-reject-impossible-transaction-dates` adiciona validação de calendário por round-trip e regressões para datas bissextas e impossíveis.
+- Os dois testes Node locais passam; a verificação independente e o CI do GitHub ainda são necessários antes de merge.
+- Esta atualização fica neste roadmap existente para não duplicar o plano de evolução.

@@ -8,6 +8,11 @@ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUp
 const key=(bank,a)=>String(bank).toLowerCase()+"|"+String(a?.account_ref||"");
 const cardMatch=t=>/CAIXA CLASSIC|C CLASSIC|PAGAMENTO CARTAO|CARTAO CREDITO|PAG CARTAO|PAG\. CARTAO/.test(norm(t.description));
 const carMatch=t=>/CREDIBOM/.test(norm(t.description));
+function isCalendarDate(value){
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const parsed=Date.parse(value+"T00:00:00.000Z");
+ return Number.isFinite(parsed)&&new Date(parsed).toISOString().slice(0,10)===value;
+}
 function uniqueTransactions(s){
  const map=new Map();
  for(const t of (s.transactions||[])){
@@ -45,7 +50,7 @@ function validateSnapshot(data){
    if(!Array.isArray(a.transactions)){warnings.push("Movimentos ausentes em "+bank);continue;}
    for(const t of a.transactions){
     transactions++;
-    if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||""))||!Number.isFinite(Date.parse(t.date+"T12:00:00Z"))||number(t.amount)===null){errors.push("Movimento inválido em "+bank);continue;}
+    if(!t||!isCalendarDate(t.date)||number(t.amount)===null){errors.push("Movimento inválido em "+bank);continue;}
     if(t.id){if(ids.has(bank+"|"+t.id))warnings.push("Identificador de movimento repetido em "+bank);ids.add(bank+"|"+t.id);}
     else warnings.push("Movimento sem identificador em "+bank);
    }
