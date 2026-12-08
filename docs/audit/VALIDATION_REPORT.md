@@ -18,8 +18,9 @@
 - `node tests/finance-core.test.js`: passed after the change.
 - `node tests/verify-pages.test.js`: passed after the change.
 - `git diff --check`: passed.
+- GitHub Actions workflow run #17: completed successfully.
 - Test data is synthetic; no banking data or credentials were used.
 
 ## Remaining verification
 
-GitHub Actions and independent review of the proposed PR must complete before merge. No Safari/iPhone end-to-end run was performed for this validation.
+Independent review of the proposed PR is still pending. No Safari/iPhone end-to-end run was performed for this validation.

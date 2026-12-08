@@ -74,5 +74,5 @@ O estado atual dos findings numerados está em [`audit/AUDIT_STATUS.md`](audit/A
 
 - Finding `AUD-MFC-2026-001` (P2) registado no GitHub issue #3: `Date.parse` normalizava datas impossíveis, permitindo que movimentos malformados fossem aceites e agrupados no mês errado.
 - A branch `fix/MFC-3-reject-impossible-transaction-dates` adiciona validação de calendário por round-trip e regressões para datas bissextas e impossíveis.
-- Os dois testes Node locais passam; a verificação independente e o CI do GitHub ainda são necessários antes de merge.
+- Os dois testes Node locais e o GitHub Actions run #17 passam; a verificação independente ainda é necessária antes de merge.
 - Esta atualização fica neste roadmap existente para não duplicar o plano de evolução.
