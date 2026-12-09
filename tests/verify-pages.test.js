@@ -19,4 +19,9 @@ assert.match(intelligence,/function confirmedCarPrincipal\(/,"Credibom principal
 assert.match(intelligence,/Incompleto: falta o capital Credibom confirmado/,"net worth must be marked incomplete without lender principal");
 assert.match(intelligence,/carPrincipal===null\?'<p>Indisponível até existir capital Credibom confirmado com data\./,"Credibom amortization must require separately confirmed principal");
 assert.match(intelligence,/debts\.car\.balance===null\?'Por calibrar':eur\(debts\.car\.balance\)\+' · estimativa com juros'/,"future scheduled payments must remain separate from principal");
+for(const [name,html] of [["Overview",fs.readFileSync(path.join(root,"index.html"),"utf8")],["Bank Accounts",account],["Financial Intelligence",intelligence]]){
+ assert.match(html,/manualPaymentWarnings\?\.length/,"Credibom alerts must be rendered on "+name);
+ assert.match(html,/evite contar o mesmo pagamento duas vezes/,"Credibom alert must give safe reconciliation guidance on "+name);
+}
+assert.match(intelligence,/alerta\(s\) Credibom por verificar/,"Financial Intelligence must surface Credibom reconciliation alerts");
 console.log("PASS: three pages parse, share financial engine, and expose validation controls");
