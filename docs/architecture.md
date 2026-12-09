@@ -18,7 +18,8 @@ The browser stores user state in `localStorage` under `finance-control-public-v2
 
 - `bankCash` counts only EUR current and savings accounts explicitly classified in `accountRoles`; credit accounts are excluded. A bank snapshot with no reconciled cash account yields unavailable cash, not a legacy balance.
 - `creditCard` calculates Caixa Classic used credit only when the exact account reference has a user-verified available-credit policy and a valid contractual limit. Otherwise it reports an estimate or unverified value.
-- `anchorEstimate` labels debt calculated from a dated reference and later imported debits or manually confirmed payments as an estimate. A matching imported debit replaces that month's manual confirmation to prevent double counting; the result is not a lender-confirmed principal balance.
+- `anchorEstimate` labels debt calculated from a dated reference and later imported debits or manually confirmed payments as an estimate. Manual confirmation timestamps must be explicit UTC (`Z`), belong to the `YYYY-MM` map key in UTC, and not be later than the calculation cutoff. Month-key semantics are UTC. A Credibom bank debit is reconciled with a manual confirmation only when it is the sole candidate within seven calendar days, its payee matches, and its amount is within €0.01; otherwise the confirmation is surfaced as ambiguous and is not silently applied. The bank debit itself remains counted once.
+- Credibom's remaining scheduled instalments, including interest, are a payment-schedule estimate. They are never used as principal, as a liability in net worth, or as the amortization base. Net worth and amortization require a separately entered principal amount and statement date; without these, net worth is incomplete and amortization is unavailable.
 - `snapshotDiff` reports balance changes and account additions/removals. A balance delta is not automatically income or spending.
 
 ## Code and validation
