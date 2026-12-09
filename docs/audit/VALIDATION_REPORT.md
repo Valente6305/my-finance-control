@@ -37,5 +37,5 @@
 - Regression coverage includes manual-only payments, a bank debit plus manual confirmation in the same month, and pre-anchor/invalid/non-positive confirmations.
 - The confirmation button now records the actual amount entered by the user. An undated legacy balance is deliberately left unchanged because earlier payments may already be included in it; the UI now explains that a dated reference is required.
 - Credibom values based on the “remaining scheduled payments including interest” reference are labelled as future-installment estimates, not lender-confirmed principal. Shared-core asset and liability calculations are otherwise unchanged.
-- Local Node regression tests and `git diff --check` pass. GitHub Actions and independent review are pending.
+- Local Node regression tests and `git diff --check` pass. GitHub Actions run #32 passed for PR #6 head `4e2a865db2eb45167ffd18ee538fcf3c548a1b43`; independent review is pending.
 - The amount remains an estimate; it does not replace a lender statement and does not model new interest or fees.
