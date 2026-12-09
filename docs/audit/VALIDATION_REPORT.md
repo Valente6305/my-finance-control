@@ -27,3 +27,15 @@
 - The review independently exercised synthetic Gregorian date cases, confirmed validation precedes local persistence, and reported no blocking finding in the changed logic.
 - The PR remains open pending confirmation of branch protection and required merge conditions. No merge was performed.
 - Safari/iPhone end-to-end testing and broader snapshot timestamp/date consistency remain separate follow-up work; they were not covered by this scoped verification.
+
+## Credibom payment confirmation correction
+
+- Issue: [#5 — apply manually confirmed Credibom payments](https://github.com/Valente6305/my-finance-control/issues/5)
+- Finding: `AUD-MFC-2026-002` (P2 / Medium), status Ready for Verification.
+- Reproduction before the fix: a synthetic €6,200 anchor with a later manually confirmed €210.74 Credibom payment and no imported matching debit still returned €6,200.
+- The debt estimate now applies valid manual confirmations dated after the anchor. When a matching imported bank debit exists for that month, its actual amount replaces the manual confirmation to prevent double counting.
+- Regression coverage includes manual-only payments, a bank debit plus manual confirmation in the same month, and pre-anchor/invalid/non-positive confirmations.
+- The confirmation button now records the actual amount entered by the user. An undated legacy balance is deliberately left unchanged because earlier payments may already be included in it; the UI now explains that a dated reference is required.
+- Credibom values based on the “remaining scheduled payments including interest” reference are labelled as future-installment estimates, not lender-confirmed principal. Shared-core asset and liability calculations are otherwise unchanged.
+- Local Node regression tests and `git diff --check` pass. GitHub Actions and independent review are pending.
+- The amount remains an estimate; it does not replace a lender statement and does not model new interest or fees.
