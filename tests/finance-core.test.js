@@ -22,7 +22,7 @@ function run(){
  // A: verified fully available card -> no liability, no installment.
  const a=sample(2500),da=f.debtState(a);
  assert.equal(da.card.balance,0);assert.equal(da.card.settled,true);assert.equal(da.cardPayment,0);
- assert.equal(da.activeDebtTotal,da.car.balance);
+ assert.equal(da.activeDebtTotal,null);assert.equal(da.liabilityStatus,"incomplete-principal");
  // B: verified partially available credit.
  const b=f.debtState(sample(2100));assert.equal(b.card.balance,400);assert.equal(b.card.settled,false);
  // Confirmed manual Credibom payments reduce a dated estimate if no bank debit is imported.
