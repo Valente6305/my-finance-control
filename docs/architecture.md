@@ -18,7 +18,7 @@ The browser stores user state in `localStorage` under `finance-control-public-v2
 
 - `bankCash` counts only EUR current and savings accounts explicitly classified in `accountRoles`; credit accounts are excluded. A bank snapshot with no reconciled cash account yields unavailable cash, not a legacy balance.
 - `creditCard` calculates Caixa Classic used credit only when the exact account reference has a user-verified available-credit policy and a valid contractual limit. Otherwise it reports an estimate or unverified value.
-- `anchorEstimate` labels debt calculated from a dated reference and later matching payments as an estimate; it does not claim a lender-confirmed principal balance.
+- `anchorEstimate` labels debt calculated from a dated reference and later imported debits or manually confirmed payments as an estimate. A matching imported debit replaces that month's manual confirmation to prevent double counting; the result is not a lender-confirmed principal balance.
 - `snapshotDiff` reports balance changes and account additions/removals. A balance delta is not automatically income or spending.
 
 ## Code and validation
