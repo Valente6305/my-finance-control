@@ -25,6 +25,28 @@ function run(){
  assert.equal(da.activeDebtTotal,da.car.balance);
  // B: verified partially available credit.
  const b=f.debtState(sample(2100));assert.equal(b.card.balance,400);assert.equal(b.card.settled,false);
+ // Confirmed manual Credibom payments reduce a dated estimate if no bank debit is imported.
+ const manualPayment=sample(2100);manualPayment.transactions=[];
+ manualPayment.paymentConfirmations={"2026-11":{Credibom:{amount:210.74,confirmedAt:"2026-11-21T12:00:00Z"}}};
+ const manualDebt=f.debtState(manualPayment).car;
+ assert.equal(manualDebt.balance,5989.26);assert.equal(manualDebt.payments,210.74);assert.equal(manualDebt.matches,0);assert.equal(manualDebt.manualMatches,1);
+ // If the matching debit exists that month, use its actual amount and do not double count the confirmation.
+ const bankAndManual=sample(2100);bankAndManual.transactions=[{import_id:"credibom-nov",date:"2026-11-20",description:"CREDIBOM",amount:-225.04}];
+ bankAndManual.paymentConfirmations={"2026-11":{Credibom:{amount:210.74,confirmedAt:"2026-11-21T12:00:00Z"}}};
+ const bankDebt=f.debtState(bankAndManual).car;
+ assert.equal(bankDebt.balance,5974.96);assert.equal(bankDebt.payments,225.04);assert.equal(bankDebt.matches,1);assert.equal(bankDebt.manualMatches,0);
+ // A legacy balance without an anchor date is not reduced because old payments may already be included.
+ const undated=sample(2100);delete undated.debtAnchors;undated.transactions=[];
+ undated.paymentConfirmations={"2026-11":{Credibom:{amount:210.74,confirmedAt:"2026-11-21T12:00:00Z"}}};
+ assert.equal(f.debtState(undated).car.balance,6200);assert.equal(f.debtState(undated).car.source,"legacy-unverified");
+ // Confirmations on/before the anchor, malformed dates, and non-positive amounts are ignored.
+ const invalidManual=sample(2100);invalidManual.transactions=[];
+ invalidManual.paymentConfirmations={
+  "2026-10":{Credibom:{amount:210.74,confirmedAt:"2026-10-31T12:00:00Z"}},
+  "2026-12":{Credibom:{amount:-210.74,confirmedAt:"2026-12-01T12:00:00Z"}},
+  "2027-01":{Credibom:{amount:210.74,confirmedAt:"2027-02-31T12:00:00Z"}}
+ };
+ assert.equal(f.debtState(invalidManual).car.balance,6200);
  // C: raw generic balance is not semantic verification.
  const c=f.debtState(sample(2500,{verified:false}));
  assert.equal(c.card.settled,false);assert.equal(c.card.source,"legacy-unverified");
