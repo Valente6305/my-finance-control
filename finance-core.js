@@ -150,7 +150,9 @@ function debtState(s,cutoffTimestamp=new Date().toISOString()){
  // No missing or legacy zero is evidence of debt settlement.
  const cardPayment=card.settled?0:(number(s.cardRegular)??231.25);
  const carPayment=car.settled?0:(number(s.carRegular)??210.74);
- return {card,car,cardPayment,carPayment,activeDebtTotal:(card.balance===null||car.balance===null)?null:round(card.balance+car.balance)};
+ // The car anchor represents remaining scheduled instalments, often including
+ // interest. It is not confirmed principal and must not enter total liabilities.
+ return {card,car,cardPayment,carPayment,activeDebtTotal:null,liabilityStatus:"incomplete-principal"};
 }
 function quality(s){
  const d=debtState(s),cash=bankCash(s),rows=uniqueTransactions(s).filter(t=>t.import_id);
