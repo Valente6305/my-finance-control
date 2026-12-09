@@ -88,7 +88,7 @@ details{margin-top:12px}footer{text-align:center;color:#7d8b98;font-size:.8rem;p
   <button data-mobile-tab="transactions"><span class="ico">↕</span><span>Movimentos</span></button>
   <button data-mobile-more><span class="ico">•••</span><span>Mais</span></button>
 </nav>
-<div id="toast"></div><script src="./finance-core.js?v=3"></script><script>
+<div id="toast"></div><script src="./finance-core.js?v=4"></script><script>
 'use strict';
 const KEY='finance-control-public-v2';
 const defaults={salary:0,balance:0,balanceDate:'',reserve:0,cardBalance:0,cardAPR:0,cardRegular:231.25,carBalance:0,carAPR:0,carRegular:210.74,meo:0,bankSubs:0,food:0,transport:0,misc:0,workingBuffer:0,transactions:[],paymentConfirmations:{},goals:[]};
@@ -190,7 +190,7 @@ function dataProvenance(){
   cashSource:cash.count>0?"Banco (.mfc)":"Referência manual",
   salarySource:salary>0?"Movimentos bancários (.mfc)":"Referência/indisponível",
   cardSource:card?.source==="verified-available-credit"?"Crédito disponível validado · .mfc":"Por validar",
-  carSource:car?.source==="reference-minus-payments"?"Referência + pagamentos .mfc":"Referência manual"
+  carSource:car?.source==="reference-minus-payments"?"Referência + débitos importados/confirmações manuais":"Referência manual"
  };
 }
 function overviewBankCash(){return MFCFinance.bankCash(state)}
@@ -211,7 +211,7 @@ function renderOverview(){
  row('Deduções no vencimento',payroll.total?eur(payroll.total)+' '+(payroll.estimated?badge('Estimativa','warn'):badge('Confirmado','good')):'—')+
  row('Rendimento antes das deduções',salary>0?eur(salary+payroll.total):'—')+
  '</div>'+
- '<div class="card accent-green"><h2>Pagamentos do mês</h2>'+payments.map(p=>row(esc(p.name),(p.bank?badge('Identificado no banco','good')+' '+eur(p.paid):p.manual?badge('Confirmado manualmente','good'):badge('Por confirmar','warn'))+'<div style="margin-top:8px"><button class="action" data-pay="'+esc(p.name)+'">'+(p.manual?'Anular confirmação':p.detected?'Confirmado':'Confirmar pagamento')+'</button></div>')).join('')+'</div>'+
+ '<div class="card accent-green"><h2>Pagamentos do mês</h2>'+payments.map(p=>row(esc(p.name),(p.bank?badge('Identificado no banco','good')+' '+eur(p.paid):p.manual?badge('Confirmado manualmente','good'):badge('Por confirmar','warn'))+'<div style="margin-top:8px"><button class="action" data-pay="'+esc(p.name)+'">'+(p.manual?'Anular confirmação':p.detected?'Confirmado':'Confirmar pagamento')+'</button></div>')).join('')+'<p class="muted">A confirmação manual da prestação Credibom reduz a estimativa da dívida desde a data de referência. Se existir um débito Credibom importado nesse mês, a app usa o valor bancário e não soma a confirmação outra vez. Confirma apenas depois de o pagamento ter sido efetuado; a estimativa não substitui o saldo indicado pela financeira.</p></div>'+
  (()=>{const p=dataProvenance();return '<div class="card accent-blue"><h2>Origem dos dados</h2>'+row('Saldo disponível',p.cashSource)+row('Rendimento',p.salarySource)+row('Caixa Classic',p.cardSource)+row('Credibom',p.carSource)+row('Movimentos bancários carregados',String(p.bankTransactions))+(p.snapshot?row('Snapshot .mfc',esc(String(p.snapshot).replace('T',' ').slice(0,16))):'')+'</div>'})()+
  '<div class="card accent-purple"><h2>Próxima decisão</h2><p class="muted">Património, amortização antecipada, projeções e saúde financeira estão concentrados na Financial Intelligence.</p><a class="button primary" href="./financial-intelligence.html?v=provenance-1">Abrir Intelligence v7 →</a></div>';
  document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>togglePayment(b.dataset.pay));
@@ -256,8 +256,9 @@ function renderDebts(){
  (cardVerified?row('Atualizado até',esc(card.asOf)):'')+
  (cardDone?'<p class="muted">Sem dívida pendente no snapshot. O cartão mantém-se aberto e pode voltar a ter utilização.</p>':'<p class="muted">Confirme a semântica do saldo em Contas bancárias. Não é possível confirmar a liquidação só por movimentos históricos.</p>')+'</div>'+
  '<div class="debt-card"><div class="goal-head"><h2>Credibom</h2>'+badge(carBal>0?'Em amortização':'Por verificar',carBal>0?'warn':'warn')+'</div>'+
- row('Saldo estimado',carBal===null?'Por calibrar':eur(carBal))+row('Prestação',eur(state.carRegular))+row('Taxa anual',n(state.carAPR).toFixed(2)+'%')+
- (car?row('Pagamentos identificados',car.matches+' · '+eur(car.payments))+row('Atualizado até',esc(car.asOf)):'')+
+ row(car.source==="reference-minus-payments"?'Prestações futuras estimadas':'Saldo de referência não validado',carBal===null?'Por calibrar':eur(carBal))+row('Prestação',eur(state.carRegular))+row('Taxa anual',n(state.carAPR).toFixed(2)+'%')+
+ (car?row('Pagamentos abatidos',car.matches+' débito(s) bancário(s) + '+(car.manualMatches||0)+' confirmação(ões) manual(is) · '+eur(car.payments))+row('Atualizado até',esc(car.asOf)):'')+
+ (car.source==="reference-minus-payments"?'<p class="muted">Estimativa do total de prestações futuras ainda por pagar, com os juros previstos na referência inicial; não é o capital em dívida confirmado pela Credibom.</p>':'')+
  '</div></div>'+
  '<div class="card accent-red"><h2>Parâmetros da dívida ativa — Credibom</h2><div class="grid">'+field('carAPR','Credibom · taxa anual (%)',state.carAPR)+field('carRegular','Credibom · prestação (€)',state.carRegular) +'</div><button class="action" id="saveDebts">Guardar taxas/prestações</button> <a class="button" href="./bank-accounts.html">Calibrar saldos →</a></div>'+
  '<div class="card accent-green"><div class="goal-head"><h2>Objetivos</h2>'+badge(goals.length+' ativo(s)','info')+'</div>'+
@@ -289,7 +290,7 @@ function renderSettings(){
  bindFields();document.getElementById('saveSettings').onclick=()=>{save();renderAll()};document.getElementById('exportJson').onclick=()=>{if(!confirm('Este backup JSON NÃO é encriptado e contém dados financeiros. Queres continuar?'))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='my-finance-control-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};document.getElementById('clearImported').onclick=()=>{if(!confirm('Remover apenas os movimentos bancários importados deste dispositivo? Ajustes manuais serão preservados.'))return;state.transactions=(state.transactions||[]).filter(t=>!t.import_id);for(const k of ['bankSync','bankReconcile','bankCurrentSource','bankCashTotal','bankCashCount','bankCashAsOf','bankCashAccounts','debtEstimates'])delete state[k];save();renderAll()};
 }
 function bindFields(){document.querySelectorAll('[data-field]').forEach(e=>e.onchange=()=>{state[e.dataset.field]=n(e.value)})}
-function togglePayment(name){const mm=currentMonth();state.paymentConfirmations=state.paymentConfirmations||{};state.paymentConfirmations[mm]=state.paymentConfirmations[mm]||{};if(state.paymentConfirmations[mm][name])delete state.paymentConfirmations[mm][name];else state.paymentConfirmations[mm][name]={amount:name==='Credibom'?n(state.carRegular)||210.74:n(state.cardRegular)||231.25,confirmedAt:new Date().toISOString()};save();renderAll()}
+function togglePayment(name){const mm=currentMonth();state.paymentConfirmations=state.paymentConfirmations||{};state.paymentConfirmations[mm]=state.paymentConfirmations[mm]||{};if(state.paymentConfirmations[mm][name])delete state.paymentConfirmations[mm][name];else{const suggested=name==='Credibom'?n(state.carRegular)||210.74:n(state.cardRegular)||231.25,raw=window.prompt('Valor efetivamente pago (€). Confirma apenas depois de o pagamento ter sido efetuado.',suggested.toFixed(2).replace('.',','));if(raw===null)return;const amount=Number(String(raw).trim().replace(/\s/g,'').replace(',','.'));if(!Number.isFinite(amount)||amount<=0){window.alert('Indica um montante pago válido, superior a zero.');return}state.paymentConfirmations[mm][name]={amount,confirmedAt:new Date().toISOString()}}save();renderAll()}
 function renderAll(){state=load();const before=JSON.stringify({debtEstimates:state.debtEstimates,debtMilestones:state.debtMilestones});recomputeDerivedDebtState();const after=JSON.stringify({debtEstimates:state.debtEstimates,debtMilestones:state.debtMilestones});if(before!==after)localStorage.setItem(KEY,JSON.stringify(state));renderOverview();renderBudget();renderDebts();renderTransactions();renderSettings()}
 function activateTab(tab){
  document.querySelectorAll('main>section').forEach(sec=>sec.classList.add('hide'));
