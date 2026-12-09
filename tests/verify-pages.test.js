@@ -15,4 +15,13 @@ assert.match(account,/userVerified:true/,"credit-balance interpretation requires
 assert.match(account,/snapshotDecision\(/,"older snapshot protection missing");
 const intelligence=fs.readFileSync(path.join(root,"financial-intelligence.html"),"utf8");
 assert.match(intelligence,/debts\.cardPayment/,"future card payment not derived from verified engine");
+assert.match(intelligence,/function confirmedCarPrincipal\(/,"Credibom principal must be separately recorded with a date");
+assert.match(intelligence,/Incompleto: falta o capital Credibom confirmado/,"net worth must be marked incomplete without lender principal");
+assert.match(intelligence,/carPrincipal===null\?'<p>Indisponível até existir capital Credibom confirmado com data\./,"Credibom amortization must require separately confirmed principal");
+assert.match(intelligence,/debts\.car\.balance===null\?'Por calibrar':eur\(debts\.car\.balance\)\+' · estimativa com juros'/,"future scheduled payments must remain separate from principal");
+for(const [name,html] of [["Overview",fs.readFileSync(path.join(root,"index.html"),"utf8")],["Bank Accounts",account],["Financial Intelligence",intelligence]]){
+ assert.match(html,/manualPaymentWarnings\?\.length/,"Credibom alerts must be rendered on "+name);
+ assert.match(html,/evite contar o mesmo pagamento duas vezes/,"Credibom alert must give safe reconciliation guidance on "+name);
+}
+assert.match(intelligence,/alerta\(s\) Credibom por verificar/,"Financial Intelligence must surface Credibom reconciliation alerts");
 console.log("PASS: three pages parse, share financial engine, and expose validation controls");
