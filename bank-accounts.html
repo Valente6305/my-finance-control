@@ -150,6 +150,7 @@ function renderDebtReconciliation(){
   html+='<label>Remaining scheduled payments including interest (€)<input type="number" min="0" step="0.01" id="anchor-'+kind+'" value="'+debtEscape(a.balance??"")+'"></label>';
   html+='<label>Statement date<input type="date" id="anchor-date-'+kind+'" value="'+debtEscape(a.date||"")+'"></label>';
   if(v)html+='<p class="muted">Payments deducted: '+debtEuro(v.payments)+' ('+v.matches+' imported debit(s), '+(v.manualMatches||0)+' manual confirmation(s)). If a matching debit exists in a month, its bank amount replaces that month’s manual confirmation. The reference must be the total scheduled future instalments including expected interest; the result is not the lender-confirmed principal balance. New charges/interest and fees after the reference are not modelled.</p>';
+  if(v?.manualPaymentWarnings?.length)html+='<div class="note"><strong>'+v.manualPaymentWarnings.length+' alerta(s) Credibom por verificar.</strong><p>Alguns movimentos podem estar fora da data do snapshot/cálculo ou uma confirmação manual pode não corresponder claramente a um débito. Compare data e valor com o extrato; confirme a correspondência antes de ajustar e evite contar o mesmo pagamento duas vezes.</p></div>';
  }
  const card=MFCFinance.debtState(s).card;
  html+='<div class="row"><strong>Caixa Classic</strong><span>'+((card.source==="verified-available-credit")?debtEuro(card.balance)+' · '+(card.settled?'Sem dívida pendente':'Crédito utilizado'):'Por validar')+'</span></div>';
