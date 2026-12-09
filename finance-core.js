@@ -86,10 +86,18 @@ function bankCash(s){
 function anchorEstimate(s,kind,rows,cutoffTimestamp){
  const a=s.debtAnchors?.[kind];
  if(!a||!isCalendarDate(a.date)||number(a.balance)===null||number(a.balance)<0)return null;
- const matches=rows.filter(t=>t.import_id&&isCalendarDate(String(t.date||""))&&String(t.date)>a.date&&number(t.amount)<0&&(kind==="card"?cardMatch(t):carMatch(t)));
  const name=kind==="car"?"Credibom":"Caixa Classic",usedBankIndexes=new Set(),manual=[],manualPaymentWarnings=[];
  const cutoff=Date.parse(cutoffTimestamp);
  const cutoffMs=Number.isFinite(cutoff)?cutoff:Date.now();
+ const cutoffDate=new Date(cutoffMs).toISOString().slice(0,10);
+ const snapshotTime=Date.parse(s.bankSync?.generated_at||""),snapshotDate=Number.isFinite(snapshotTime)?new Date(snapshotTime).toISOString().slice(0,10):cutoffDate;
+ // Transaction dates are calendar dates, so use inclusive UTC-day boundaries.
+ // Do not count dated bank entries later than either the valuation cutoff or
+ // the snapshot that supplied them.
+ const bankAsOfDate=snapshotDate<cutoffDate?snapshotDate:cutoffDate;
+ const candidates=rows.filter(t=>t.import_id&&isCalendarDate(String(t.date||""))&&String(t.date)>a.date&&number(t.amount)<0&&(kind==="card"?cardMatch(t):carMatch(t)));
+ for(const t of candidates)if(String(t.date)>bankAsOfDate)manualPaymentWarnings.push({period:String(t.date).slice(0,7),reason:"future-bank-transaction"});
+ const matches=candidates.filter(t=>String(t.date)<=bankAsOfDate);
  const dayMs=86400000,matchWindowDays=7;
  for(const [period,items] of Object.entries(s.paymentConfirmations||{})){
   const record=items?.[name];if(!record)continue;
