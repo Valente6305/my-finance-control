@@ -85,11 +85,20 @@ function bankCash(s){
 }
 function anchorEstimate(s,kind,rows){
  const a=s.debtAnchors?.[kind];
- if(!a||!/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||""))||number(a.balance)===null||number(a.balance)<0)return null;
+ if(!a||!isCalendarDate(a.date)||number(a.balance)===null||number(a.balance)<0)return null;
  const matches=rows.filter(t=>t.import_id&&String(t.date)>a.date&&number(t.amount)<0&&(kind==="card"?cardMatch(t):carMatch(t)));
- const paid=round(matches.reduce((x,t)=>x-Number(t.amount),0));
- const balance=Math.max(0,round(Number(a.balance)-paid)),asOf=matches.reduce((d,t)=>t.date>d?t.date:d,a.date);
- return {balance,anchorBalance:Number(a.balance),anchorDate:a.date,payments:paid,matches:matches.length,asOf,status:"estimated",source:"reference-minus-payments",settled:false};
+ const name=kind==="car"?"Credibom":"Caixa Classic",bankMonths=new Set(matches.map(t=>String(t.date).slice(0,7)));
+ const manual=[];
+ for(const [period,items] of Object.entries(s.paymentConfirmations||{})){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))continue;
+  const record=items?.[name],amount=number(record?.amount),date=String(record?.confirmedAt||"").slice(0,10);
+  if(amount===null||amount<=0||!isCalendarDate(date)||date<=a.date)continue;
+  // A manual confirmation and an imported debit for the same payment must count once.
+  if(!bankMonths.has(period)&&!bankMonths.has(date.slice(0,7)))manual.push({date,amount});
+ }
+ const bankPaid=matches.reduce((x,t)=>x-Number(t.amount),0),manualPaid=manual.reduce((x,p)=>x+p.amount,0),paid=round(bankPaid+manualPaid);
+ const balance=Math.max(0,round(Number(a.balance)-paid)),asOf=[...matches.map(t=>String(t.date)),...manual.map(p=>p.date)].reduce((d,date)=>date>d?date:d,a.date);
+ return {balance,anchorBalance:Number(a.balance),anchorDate:a.date,payments:paid,matches:matches.length,manualMatches:manual.length,asOf,status:"estimated",source:"reference-minus-payments",basis:kind==="car"?"remaining-scheduled-payments-including-interest":"anchor-minus-payments",settled:false};
 }
 function creditCard(s,rows){
  const policies=s.creditPolicies||{},banks=s.bankSync?.banks||{},roles=s.accountRoles||{};
