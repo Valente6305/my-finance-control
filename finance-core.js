@@ -83,24 +83,47 @@ function bankCash(s){
  if(s.bankSync?.generated_at)return {value:null,count:0,items:[],asOf:s.bankSync.generated_at,source:"unreconciled"};
  return {value:number(s.balance),count:0,items:[],asOf:s.balanceDate||"",source:"legacy"};
 }
-function anchorEstimate(s,kind,rows){
+function anchorEstimate(s,kind,rows,cutoffTimestamp){
  const a=s.debtAnchors?.[kind];
  if(!a||!isCalendarDate(a.date)||number(a.balance)===null||number(a.balance)<0)return null;
- const matches=rows.filter(t=>t.import_id&&String(t.date)>a.date&&number(t.amount)<0&&(kind==="card"?cardMatch(t):carMatch(t)));
- const name=kind==="car"?"Credibom":"Caixa Classic",bankMonths=new Set(matches.map(t=>String(t.date).slice(0,7)));
- const manual=[];
+ const matches=rows.filter(t=>t.import_id&&isCalendarDate(String(t.date||""))&&String(t.date)>a.date&&number(t.amount)<0&&(kind==="card"?cardMatch(t):carMatch(t)));
+ const name=kind==="car"?"Credibom":"Caixa Classic",usedBankIndexes=new Set(),manual=[],manualPaymentWarnings=[];
+ const cutoff=Date.parse(cutoffTimestamp);
+ const cutoffMs=Number.isFinite(cutoff)?cutoff:Date.now();
+ const dayMs=86400000,matchWindowDays=7;
  for(const [period,items] of Object.entries(s.paymentConfirmations||{})){
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))continue;
-  const record=items?.[name],amount=number(record?.amount),date=String(record?.confirmedAt||"").slice(0,10);
-  if(amount===null||amount<=0||!isCalendarDate(date)||date<=a.date)continue;
-  // A manual confirmation and an imported debit for the same payment must count once.
-  if(!bankMonths.has(period)&&!bankMonths.has(date.slice(0,7)))manual.push({date,amount});
+  const record=items?.[name];if(!record)continue;
+  const amount=number(record.amount),raw=String(record.confirmedAt||""),instant=Date.parse(raw);
+  if(amount===null||amount<=0||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(raw)||!Number.isFinite(instant)||!isCalendarDate(raw.slice(0,10))){
+   manualPaymentWarnings.push({period,reason:"invalid-confirmation"});continue;
+  }
+  const utc=new Date(instant).toISOString(),date=utc.slice(0,10),utcPeriod=utc.slice(0,7);
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||period!==utcPeriod){
+   manualPaymentWarnings.push({period,reason:"period-date-mismatch"});continue;
+  }
+  if(instant>cutoffMs){
+   manualPaymentWarnings.push({period,reason:"future-confirmation"});continue;
+  }
+  if(date<=a.date)continue;
+  const candidates=matches.map((t,index)=>({t,index})).filter(({t})=>{
+   const txDay=Date.parse(String(t.date)+"T12:00:00.000Z"),confirmedDay=Date.parse(date+"T12:00:00.000Z");
+   return Number.isFinite(txDay)&&Math.abs(txDay-confirmedDay)<=matchWindowDays*dayMs;
+  });
+  if(candidates.length===0){manual.push({date,amount});continue;}
+  if(candidates.length===1&&Math.abs(Math.abs(Number(candidates[0].t.amount))-amount)<=0.01){
+   if(usedBankIndexes.has(candidates[0].index)){
+    manualPaymentWarnings.push({period,reason:"ambiguous-bank-match"});continue;
+   }
+   usedBankIndexes.add(candidates[0].index);continue;
+  }
+  // Nearby same-payee debits with different amounts or multiple candidates need human reconciliation.
+  manualPaymentWarnings.push({period,reason:"ambiguous-bank-match"});
  }
  const bankPaid=matches.reduce((x,t)=>x-Number(t.amount),0),manualPaid=manual.reduce((x,p)=>x+p.amount,0),paid=round(bankPaid+manualPaid);
  const balance=Math.max(0,round(Number(a.balance)-paid)),asOf=[...matches.map(t=>String(t.date)),...manual.map(p=>p.date)].reduce((d,date)=>date>d?date:d,a.date);
- return {balance,anchorBalance:Number(a.balance),anchorDate:a.date,payments:paid,matches:matches.length,manualMatches:manual.length,asOf,status:"estimated",source:"reference-minus-payments",basis:kind==="car"?"remaining-scheduled-payments-including-interest":"anchor-minus-payments",settled:false};
+ return {balance,anchorBalance:Number(a.balance),anchorDate:a.date,payments:paid,matches:matches.length,manualMatches:manual.length,manualPaymentWarnings,asOf,status:"estimated",source:"reference-minus-payments",basis:kind==="car"?"remaining-scheduled-payments-including-interest":"anchor-minus-payments",settled:false};
 }
-function creditCard(s,rows){
+function creditCard(s,rows,cutoffTimestamp){
  const policies=s.creditPolicies||{},banks=s.bankSync?.banks||{},roles=s.accountRoles||{};
  const verified=[];
  for(const [bank,b] of Object.entries(banks))for(const a of (b.accounts||[])){
@@ -116,14 +139,14 @@ function creditCard(s,rows){
   const v=verified[0],balance=Math.max(0,round(v.limit-v.available)),settled=balance<=0.01;
   return {balance,limit:v.limit,available:v.available,accountRef:v.accountRef,asOf:v.asOf,status:settled?"settled":"active",settled,settledAt:settled?String(v.asOf).slice(0,10):"",source:"verified-available-credit",confidence:"bank-balance-user-verified",payments:0,matches:0};
  }
- const estimate=anchorEstimate(s,"card",rows);
+ const estimate=anchorEstimate(s,"card",rows,cutoffTimestamp);
  if(estimate)return {...estimate,status:"unverified-estimate",confidence:"estimated-only"};
  const legacy=number(s.cardBalance);
  return {balance:legacy!==null?Math.max(0,legacy):null,status:"unverified",source:"legacy-unverified",confidence:"unverified",settled:false,payments:0,matches:0,asOf:""};
 }
-function debtState(s){
- const rows=uniqueTransactions(s),card=creditCard(s,rows);
- const car=anchorEstimate(s,"car",rows)||{balance:number(s.carBalance),status:"unverified-estimate",source:"legacy-unverified",settled:false,payments:0,matches:0,asOf:""};
+function debtState(s,cutoffTimestamp=new Date().toISOString()){
+ const rows=uniqueTransactions(s),card=creditCard(s,rows,cutoffTimestamp);
+ const car=anchorEstimate(s,"car",rows,cutoffTimestamp)||{balance:number(s.carBalance),status:"unverified-estimate",source:"legacy-unverified",settled:false,payments:0,matches:0,manualMatches:0,manualPaymentWarnings:[],asOf:""};
  // No missing or legacy zero is evidence of debt settlement.
  const cardPayment=card.settled?0:(number(s.cardRegular)??231.25);
  const carPayment=car.settled?0:(number(s.carRegular)??210.74);
