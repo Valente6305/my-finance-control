@@ -62,4 +62,6 @@ O saldo atual do Caixa Classic só pode ser considerado **confirmado pela semân
 
 Consulta [Auditoria e plano de evolução](docs/auditoria-e-roadmap-2026-11.md) e [Guia de utilização para iPhone e Mac](docs/guia-utilizacao-iphone-mac.md).
 
+Consulte também a [arquitetura](docs/architecture.md), o [estado dos findings](docs/audit/AUDIT_STATUS.md), o [protocolo de auditoria](docs/audit/AUDIT_PROTOCOL.md) e o [relatório de validação](docs/audit/VALIDATION_REPORT.md).
+
 Os modelos de previsão avançada, o Intelligence v8 e os testes end-to-end no Safari são etapas posteriores e não estão representados como concluídos.
